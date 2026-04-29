@@ -2,8 +2,14 @@
 UVlook mini camera test script for Windows.
 UVlook mini カメラの動作確認スクリプト（Windows 向け）。
 
+NOTE: The UVLOOK mini (model UVM-01) is a USB-C device designed primarily for
+mobile phones. It may NOT appear as a standard UVC camera on Windows. If the
+script reports that no camera was found, run `python enumerate_usb.py` first to
+check how Windows recognises the device.
+
 Usage:
     python uv_camera_test.py [--camera-index N] [--width W] [--height H] [--output DIR]
+    python uv_camera_test.py --scan      # scan indices 0-9 and exit
 
 Press 's' to save a screenshot, 'q' or ESC to quit.
 """
@@ -44,7 +50,33 @@ def parse_args() -> argparse.Namespace:
         default="captures",
         help="Directory for saved screenshots (default: captures)",
     )
+    parser.add_argument(
+        "--scan",
+        action="store_true",
+        help="Scan camera indices 0-9, print results, then exit",
+    )
     return parser.parse_args()
+
+
+def scan_cameras(max_index: int = 9) -> list[dict]:
+    """Try every camera index from 0 to max_index and return info for each."""
+    found = []
+    for idx in range(max_index + 1):
+        cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW)
+        backend = "DirectShow"
+        if not cap.isOpened():
+            cap = cv2.VideoCapture(idx)
+            backend = "default"
+        if cap.isOpened():
+            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            fps = cap.get(cv2.CAP_PROP_FPS)
+            cap.release()
+            found.append(
+                {"index": idx, "width": width, "height": height,
+                 "fps": fps, "backend": backend}
+            )
+    return found
 
 
 def open_camera(index: int, width: int, height: int) -> cv2.VideoCapture:
@@ -55,8 +87,12 @@ def open_camera(index: int, width: int, height: int) -> cv2.VideoCapture:
         cap = cv2.VideoCapture(index)
     if not cap.isOpened():
         raise RuntimeError(
-            f"Cannot open camera at index {index}. "
-            "Make sure the UVlook mini is connected."
+            f"Cannot open camera at index {index}.\n"
+            "  - UVlook mini は UVC カメラではない可能性があります。\n"
+            "  - The UVLOOK mini may not expose a UVC interface on Windows.\n"
+            "  - Run `python enumerate_usb.py` to inspect the USB device and "
+            "available camera indices.\n"
+            "  - Check Device Manager to see how Windows recognises the device."
         )
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
@@ -82,6 +118,25 @@ def print_camera_info(cap: cv2.VideoCapture) -> None:
 
 def run(args: argparse.Namespace) -> int:
     """Main loop – display camera feed and handle key events."""
+    if args.scan:
+        print("Scanning camera indices 0-9 ...")
+        cameras = scan_cameras()
+        if cameras:
+            for cam in cameras:
+                print(
+                    f"  Index {cam['index']}: "
+                    f"{cam['width']}x{cam['height']} @ {cam['fps']:.0f} fps "
+                    f"[{cam['backend']}]"
+                )
+            print(f"\n{len(cameras)} camera(s) found.")
+        else:
+            print(
+                "  UVC カメラが見つかりませんでした。\n"
+                "  No UVC cameras found.\n"
+                "  Run `python enumerate_usb.py` for detailed USB diagnostics."
+            )
+        return 0 if cameras else 1
+
     print(f"Opening camera index {args.camera_index} ...")
     try:
         cap = open_camera(args.camera_index, args.width, args.height)
