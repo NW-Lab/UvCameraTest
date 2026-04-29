@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+captures/
+
+# .NET build outputs
+src/**/bin/
+src/**/obj/
+*.user
