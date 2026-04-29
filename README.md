@@ -11,65 +11,59 @@ Windows では「デバイスマネージャー」に表示されるデバイス
 > **The UVLOOK mini is a USB-C UV camera designed for smartphones. It may NOT
 > appear as a standard UVC (USB Video Class) device on Windows.**
 
-## 必要環境 / Requirements
+---
+
+## C# アプリ（Windows Forms） / C# Application — `src/UvCameraTest/`
+
+Visual Studio 2022 以降（.NET 9）向けの WinForms アプリです。
+
+### 必要環境 / Requirements
 
 - Windows 10 / 11
-- Python 3.8 以上
+- [.NET 9 Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) または .NET 9 SDK
+- Visual Studio 2022 以降 (または `dotnet` CLI)
 - UVlook mini カメラ（USB-C で接続）
 
-### Python パッケージ
+### ビルドと実行 / Build & Run
 
+```bash
+dotnet build src/UvCameraTest/UvCameraTest.csproj
+dotnet run --project src/UvCameraTest/UvCameraTest.csproj
 ```
+
+Visual Studio の場合は `UvCameraTest.slnx` を開いてください。
+
+### 機能 / Features
+
+| ボタン | 動作 |
+|---|---|
+| スキャン / Scan | USB デバイス一覧表示 & カメラインデックス 0〜9 をスキャン |
+| 開始 / Start | 選択したインデックスのカメラを開いてプレビュー開始 |
+| 停止 / Stop | カメラを閉じる |
+| 撮影 / Screenshot | 現在のフレームを `captures/` フォルダに PNG で保存 |
+
+### UVC として認識されない場合 / If not recognised as UVC
+
+1. **スキャン**ボタンを押してログを確認してください。
+2. **デバイスマネージャー**を開き、UVLOOK mini がどのカテゴリに表示されるか確認してください。
+3. メーカーのアプリ（スマートフォン向け）をご確認ください。
+
+---
+
+## Python スクリプト（補助ツール） / Python scripts
+
+```bash
 pip install -r requirements.txt
-```
 
-## 診断ツール / Diagnostics first
-
-カメラを接続したら、まず以下のコマンドで Windows がどのように認識しているかを確認してください。
-
-```bash
+# USB デバイス診断
 python enumerate_usb.py
-```
 
-このスクリプトは：
-1. 接続中の USB デバイス一覧を表示します（`pnputil` 使用）。
-2. OpenCV でカメラインデックス 0〜9 をスキャンし、UVC として認識されているかを確認します。
-
-## カメラテスト / Camera test
-
-UVC カメラとして認識された場合は以下で映像を表示できます。
-
-```bash
-python uv_camera_test.py
-```
-
-カメラ映像がウィンドウに表示されます。
-- `s` キーを押すとスクリーンショットを保存します。
-- `q` キーまたは `ESC` キーを押すと終了します。
-
-利用可能なカメラインデックスを調べたいときは `--scan` フラグを使います。
-
-```bash
+# UVC カメラテスト
 python uv_camera_test.py --scan
+python uv_camera_test.py --camera-index 0
 ```
 
-### オプション
-
-```
-python uv_camera_test.py --help
-
-  --camera-index  使用するカメラのインデックス番号 (デフォルト: 0)
-  --width         キャプチャ幅 (デフォルト: 1280)
-  --height        キャプチャ高さ (デフォルト: 720)
-  --output        スクリーンショットの保存先ディレクトリ (デフォルト: captures)
-  --scan          カメラインデックス 0〜9 をスキャンして終了
-```
-
-## UVC として認識されない場合 / If not recognised as UVC
-
-1. **デバイスマネージャー**を開き、UVLOOK mini がどのカテゴリに表示されるか確認してください。
-2. メーカーのアプリ（スマートフォン向け）をご確認ください。
-3. Windows 向けドライバーが存在するか URGAZE 公式サイトをご確認ください。
+---
 
 ## ライセンス / License
 
