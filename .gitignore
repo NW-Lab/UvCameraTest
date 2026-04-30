@@ -2,6 +2,10 @@ __pycache__/
 *.py[cod]
 captures/
 
+# Visual Studio workspace/cache files
+.vs/
+*.suo
+
 # .NET build outputs
 src/**/bin/
 src/**/obj/
